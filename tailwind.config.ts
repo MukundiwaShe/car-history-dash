@@ -49,6 +49,7 @@ export default {
         },
         warning: "hsl(var(--warning))",
         success: "hsl(var(--success))",
+        pending: "hsl(var(--pending))",
       },
       borderRadius: {
         lg: "var(--radius)",

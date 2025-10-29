@@ -23,7 +23,7 @@ export const Dashboard = ({
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <Card className="bg-card border-border p-6 shadow-card">
+      <Card className="bg-card border-border p-6 shadow-card hover-scale transition-smooth">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold text-foreground">Current Mileage</h3>
           <Gauge className="h-6 w-6 text-primary" />
@@ -31,7 +31,7 @@ export const Dashboard = ({
         <p className="text-3xl font-bold text-primary">{currentMileage.toLocaleString()} km</p>
       </Card>
 
-      <Card className={`p-6 shadow-card transition-smooth ${
+      <Card className={`p-6 shadow-card transition-smooth hover-scale ${
         isOverdue 
           ? "bg-destructive/10 border-destructive" 
           : isDueSoon 
@@ -71,12 +71,12 @@ export const Dashboard = ({
         </div>
       </Card>
 
-      <Card className="bg-card border-border p-6 shadow-card">
+      <Card className="bg-card border-border p-6 shadow-card hover-scale transition-smooth">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold text-foreground">Total Services</h3>
-          <Calendar className="h-6 w-6 text-accent" />
+          <Calendar className="h-6 w-6 text-primary" />
         </div>
-        <p className="text-3xl font-bold text-accent">{totalServices}</p>
+        <p className="text-3xl font-bold text-primary">{totalServices}</p>
         <p className="text-sm text-muted-foreground mt-2">Complete service history</p>
       </Card>
     </div>

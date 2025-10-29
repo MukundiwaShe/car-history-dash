@@ -2,10 +2,27 @@ import { useState, useEffect } from "react";
 import { Dashboard } from "@/components/Dashboard";
 import { ServiceCard } from "@/components/ServiceCard";
 import { AddServiceDialog } from "@/components/AddServiceDialog";
+import { VehicleCard } from "@/components/VehicleCard";
+import { ServiceCategoryCard } from "@/components/ServiceCategoryCard";
+import { TechnicianCard } from "@/components/TechnicianCard";
+import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Settings, Calendar, FileText, Shield } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  Settings, 
+  Calendar, 
+  FileText, 
+  Shield, 
+  Battery, 
+  Wrench, 
+  Users, 
+  Droplet,
+  Search,
+  User,
+  Plus
+} from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import logo from "@/assets/logo.png";
@@ -20,6 +37,21 @@ interface ServiceRecord {
   description: string;
   partsChanged: string[];
   cost?: number;
+  status?: "completed" | "pending" | "cancelled";
+}
+
+interface Vehicle {
+  id: string;
+  name: string;
+  plateNumber: string;
+  imageUrl?: string;
+}
+
+interface Technician {
+  id: string;
+  name: string;
+  specialty: string;
+  avatar?: string;
 }
 
 const Index = () => {
@@ -27,6 +59,18 @@ const Index = () => {
   const [serviceInterval, setServiceInterval] = useState(15000);
   const [services, setServices] = useState<ServiceRecord[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([
+    { id: "1", name: "Fire Truck", plateNumber: "1234 AED" },
+    { id: "2", name: "Sedan", plateNumber: "5678 BCD" },
+    { id: "3", name: "SUV", plateNumber: "9012 CDE" },
+  ]);
+  const [technicians] = useState<Technician[]>([
+    { id: "1", name: "Ahmed Hassan", specialty: "Engine Specialist" },
+    { id: "2", name: "Ali Ahmed", specialty: "Electrical Systems" },
+    { id: "3", name: "Omar Ahmed", specialty: "Brake Systems" },
+    { id: "4", name: "Yasser Snouly", specialty: "General Inspection" },
+  ]);
 
   // Load data from localStorage
   useEffect(() => {
@@ -57,171 +101,228 @@ const Index = () => {
 
   const lastServiceMileage = services.length > 0 ? services[0].mileage : 0;
 
+  // Select first vehicle by default
+  useEffect(() => {
+    if (vehicles.length > 0 && !selectedVehicle) {
+      setSelectedVehicle(vehicles[0]);
+    }
+  }, [vehicles, selectedVehicle]);
+
   return (
-    <div className="min-h-screen">
-      <div className="max-w-7xl mx-auto">
-        {/* Hero Section */}
-        <section className="relative h-[60vh] min-h-[500px] overflow-hidden rounded-b-3xl mb-12">
-          <div className="absolute inset-0">
+    <div className="min-h-screen bg-gradient-light">
+      <div className="max-w-7xl mx-auto p-4 md:p-8">
+        {/* Header */}
+        <header className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-3">
             <img 
-              src={heroCar} 
-              alt="Professional car service" 
-              className="w-full h-full object-cover"
+              src={logo} 
+              alt="Car Service Tracker" 
+              className="h-12 w-12 hover-scale transition-smooth"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/80 to-transparent"></div>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">Car Service Tracker</h1>
+              <p className="text-sm text-muted-foreground">Manage your fleet</p>
+            </div>
           </div>
-          
-          <div className="relative h-full flex flex-col justify-between p-8 md:p-12">
-            {/* Header with Logo */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4 animate-fade-in">
-                <img 
-                  src={logo} 
-                  alt="Car Service Tracker Logo" 
-                  className="h-16 w-16 md:h-20 md:w-20 hover-scale transition-smooth"
-                />
+          <div className="flex gap-2">
+            <Button variant="outline" size="icon">
+              <User className="h-5 w-5" />
+            </Button>
+            <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="icon">
+                  <Settings className="h-5 w-5" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="bg-card border-border">
+                <DialogHeader>
+                  <DialogTitle className="text-foreground">Settings</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="currentMileage" className="text-foreground">
+                      Current Mileage (km)
+                    </Label>
+                    <Input
+                      id="currentMileage"
+                      type="number"
+                      value={currentMileage}
+                      onChange={(e) => setCurrentMileage(parseInt(e.target.value) || 0)}
+                      className="bg-input border-border text-foreground"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="serviceInterval" className="text-foreground">
+                      Service Interval (km)
+                    </Label>
+                    <Input
+                      id="serviceInterval"
+                      type="number"
+                      value={serviceInterval}
+                      onChange={(e) => setServiceInterval(parseInt(e.target.value) || 15000)}
+                      className="bg-input border-border text-foreground"
+                    />
+                  </div>
+                </div>
+                <Button onClick={() => setSettingsOpen(false)} className="bg-primary text-primary-foreground hover:bg-primary/90">
+                  Save Settings
+                </Button>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </header>
+
+        {/* Search Bar */}
+        <div className="mb-8">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input 
+              placeholder="Search services, vehicles, or technicians..." 
+              className="pl-10 bg-card border-border"
+            />
+          </div>
+        </div>
+
+        {/* Vehicle Selection */}
+        {selectedVehicle && (
+          <section className="mb-8">
+            <div className="bg-card rounded-2xl p-6 shadow-card border border-border">
+              <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h1 className="text-3xl md:text-5xl font-bold text-foreground">
-                    Car Service Tracker
-                  </h1>
-                  <p className="text-muted-foreground text-lg">Your complete vehicle maintenance companion</p>
+                  <p className="text-sm text-muted-foreground">Current Vehicle</p>
+                  <h2 className="text-2xl font-bold text-foreground">{selectedVehicle.name}</h2>
+                  <p className="text-primary font-semibold">{selectedVehicle.plateNumber}</p>
+                </div>
+                <div className="w-32 h-24 bg-accent rounded-lg flex items-center justify-center">
+                  <img 
+                    src={heroCar} 
+                    alt={selectedVehicle.name}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
               </div>
-              
-              <div className="flex gap-3">
-                <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-                  <DialogTrigger asChild>
-                    <Button variant="secondary" className="hover-scale">
-                      <Settings className="h-5 w-5 mr-2" />
-                      Settings
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="bg-card border-border">
-                    <DialogHeader>
-                      <DialogTitle className="text-foreground">Settings</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4 py-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="currentMileage" className="text-foreground">
-                          Current Mileage (km)
-                        </Label>
-                        <Input
-                          id="currentMileage"
-                          type="number"
-                          value={currentMileage}
-                          onChange={(e) => setCurrentMileage(parseInt(e.target.value) || 0)}
-                          className="bg-input border-border text-foreground"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="serviceInterval" className="text-foreground">
-                          Service Interval (km)
-                        </Label>
-                        <Input
-                          id="serviceInterval"
-                          type="number"
-                          value={serviceInterval}
-                          onChange={(e) => setServiceInterval(parseInt(e.target.value) || 15000)}
-                          className="bg-input border-border text-foreground"
-                        />
-                      </div>
-                    </div>
-                    <Button onClick={() => setSettingsOpen(false)} className="gradient-primary">
-                      Save Settings
-                    </Button>
-                  </DialogContent>
-                </Dialog>
-              </div>
             </div>
-            
-            {/* Hero Content */}
-            <div className="max-w-2xl animate-fade-in">
-              <h2 className="text-4xl md:text-6xl font-bold text-foreground mb-4">
-                Never Miss a Service Again
-              </h2>
-              <p className="text-xl text-muted-foreground mb-8">
-                Track maintenance, document repairs, and maintain complete service history for maximum resale value
-              </p>
+          </section>
+        )}
+
+        {/* Service Categories */}
+        <section className="mb-8">
+          <h3 className="text-xl font-bold text-foreground mb-4">Service Categories</h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <ServiceCategoryCard 
+              icon={Battery} 
+              title="Battery" 
+              subtitle="Maintenance" 
+            />
+            <ServiceCategoryCard 
+              icon={Wrench} 
+              title="Maintenance" 
+              subtitle="General Service" 
+            />
+            <ServiceCategoryCard 
+              icon={Users} 
+              title="Technicians" 
+              subtitle="Contact Support" 
+            />
+            <ServiceCategoryCard 
+              icon={Droplet} 
+              title="Oil Change" 
+              subtitle="Maintenance" 
+            />
+          </div>
+        </section>
+
+        {/* Main Content Tabs */}
+        <Tabs defaultValue="history" className="mb-8">
+          <TabsList className="grid w-full grid-cols-3 bg-muted">
+            <TabsTrigger value="history">History</TabsTrigger>
+            <TabsTrigger value="technicians">Technicians</TabsTrigger>
+            <TabsTrigger value="vehicles">Vehicles</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="history" className="mt-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-bold text-foreground">Service History</h3>
               <AddServiceDialog onAddService={handleAddService} />
             </div>
-          </div>
-        </section>
-
-        {/* Features Section */}
-        <section className="px-4 md:px-8 mb-12">
-          <div className="grid md:grid-cols-3 gap-6">
-            <div className="bg-card/50 backdrop-blur border border-border rounded-xl p-6 hover-scale transition-smooth cursor-pointer">
-              <Calendar className="h-12 w-12 text-primary mb-4" />
-              <h3 className="text-xl font-bold text-foreground mb-2">Track Intervals</h3>
-              <p className="text-muted-foreground">Get notified when your next service is due based on mileage</p>
-            </div>
             
-            <div className="bg-card/50 backdrop-blur border border-border rounded-xl p-6 hover-scale transition-smooth cursor-pointer">
-              <FileText className="h-12 w-12 text-primary mb-4" />
-              <h3 className="text-xl font-bold text-foreground mb-2">Document Everything</h3>
-              <p className="text-muted-foreground">Keep detailed records of all maintenance and repairs</p>
+            {services.length === 0 ? (
+              <div className="bg-card rounded-2xl p-12 text-center shadow-card border border-border">
+                <FileText className="h-16 w-16 text-primary mx-auto mb-4" />
+                <p className="text-foreground text-lg font-semibold mb-2">
+                  No service records yet
+                </p>
+                <p className="text-muted-foreground mb-6">
+                  Start tracking your vehicle's maintenance history
+                </p>
+                <AddServiceDialog onAddService={handleAddService} />
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {services.map((service) => (
+                  <div key={service.id} className="bg-card rounded-xl p-4 shadow-card border border-border hover-scale transition-smooth">
+                    <div className="flex items-start justify-between mb-2">
+                      <div>
+                        <h4 className="font-semibold text-foreground">{service.serviceType}</h4>
+                        <p className="text-sm text-muted-foreground">{service.date}</p>
+                      </div>
+                      <StatusBadge status={service.status || "completed"} />
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-2">{service.description}</p>
+                    {service.partsChanged.length > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        Parts: {service.partsChanged.join(", ")}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+          
+          <TabsContent value="technicians" className="mt-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-bold text-foreground">Available Technicians</h3>
+              <Button size="sm" className="bg-primary text-primary-foreground">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Technician
+              </Button>
             </div>
-            
-            <div className="bg-card/50 backdrop-blur border border-border rounded-xl p-6 hover-scale transition-smooth cursor-pointer">
-              <Shield className="h-12 w-12 text-primary mb-4" />
-              <h3 className="text-xl font-bold text-foreground mb-2">Resale Value</h3>
-              <p className="text-muted-foreground">Complete service history increases buyer confidence</p>
+            <div className="grid md:grid-cols-2 gap-4">
+              {technicians.map((tech) => (
+                <TechnicianCard key={tech.id} {...tech} />
+              ))}
             </div>
-          </div>
-        </section>
+          </TabsContent>
+          
+          <TabsContent value="vehicles" className="mt-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-bold text-foreground">My Vehicles</h3>
+              <Button size="sm" className="bg-primary text-primary-foreground">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Vehicle
+              </Button>
+            </div>
+            <div className="grid md:grid-cols-3 gap-4">
+              {vehicles.map((vehicle) => (
+                <VehicleCard 
+                  key={vehicle.id} 
+                  {...vehicle}
+                  onClick={() => setSelectedVehicle(vehicle)}
+                />
+              ))}
+            </div>
+          </TabsContent>
+        </Tabs>
 
-        {/* Dashboard Section */}
-        <section className="px-4 md:px-8 mb-12">
+        {/* Dashboard Stats */}
+        <section>
           <Dashboard
             currentMileage={currentMileage}
             lastServiceMileage={lastServiceMileage}
             serviceInterval={serviceInterval}
             totalServices={services.length}
           />
-        </section>
-
-        {/* Service History Section */}
-        <section className="px-4 md:px-8 mb-12">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-3xl font-bold text-foreground">Service History</h2>
-            {services.length > 0 && (
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <FileText className="h-5 w-5" />
-                <span>{services.length} record{services.length !== 1 ? 's' : ''}</span>
-              </div>
-            )}
-          </div>
-          {services.length === 0 ? (
-            <div className="relative rounded-2xl overflow-hidden">
-              <img 
-                src={serviceTools} 
-                alt="Car service tools and dashboard" 
-                className="w-full h-64 object-cover opacity-20"
-              />
-              <div className="absolute inset-0 flex items-center justify-center flex-col bg-card/80 backdrop-blur">
-                <FileText className="h-16 w-16 text-primary mb-4 animate-pulse" />
-                <p className="text-foreground text-xl font-semibold mb-2">
-                  No service records yet
-                </p>
-                <p className="text-muted-foreground text-lg mb-6">
-                  Start tracking your vehicle's maintenance history today!
-                </p>
-                <AddServiceDialog onAddService={handleAddService} />
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {services.map((service, index) => (
-                <div 
-                  key={service.id} 
-                  className="animate-fade-in"
-                  style={{ animationDelay: `${index * 0.1}s` }}
-                >
-                  <ServiceCard {...service} />
-                </div>
-              ))}
-            </div>
-          )}
         </section>
       </div>
     </div>

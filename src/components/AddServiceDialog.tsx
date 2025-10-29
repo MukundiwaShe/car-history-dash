@@ -16,6 +16,7 @@ interface AddServiceDialogProps {
     description: string;
     partsChanged: string[];
     cost?: number;
+    status?: "completed" | "pending" | "cancelled";
   }) => void;
 }
 
@@ -37,6 +38,7 @@ export const AddServiceDialog = ({ onAddService }: AddServiceDialogProps) => {
   const [serviceType, setServiceType] = useState("");
   const [description, setDescription] = useState("");
   const [cost, setCost] = useState("");
+  const [status, setStatus] = useState<"completed" | "pending" | "cancelled">("completed");
   const [partsChanged, setPartsChanged] = useState<string[]>([]);
   const [currentPart, setCurrentPart] = useState("");
 
@@ -63,6 +65,7 @@ export const AddServiceDialog = ({ onAddService }: AddServiceDialogProps) => {
       description,
       partsChanged,
       cost: cost ? parseFloat(cost) : undefined,
+      status,
     });
 
     // Reset form
@@ -71,6 +74,7 @@ export const AddServiceDialog = ({ onAddService }: AddServiceDialogProps) => {
     setServiceType("");
     setDescription("");
     setCost("");
+    setStatus("completed");
     setPartsChanged([]);
     setOpen(false);
   };
@@ -78,7 +82,7 @@ export const AddServiceDialog = ({ onAddService }: AddServiceDialogProps) => {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="gradient-primary shadow-glow transition-smooth hover:scale-105">
+        <Button className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-glow transition-smooth hover:scale-105">
           <Plus className="h-5 w-5 mr-2" />
           Add Service Record
         </Button>
@@ -182,13 +186,27 @@ export const AddServiceDialog = ({ onAddService }: AddServiceDialogProps) => {
               className="bg-input border-border text-foreground"
             />
           </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="status" className="text-foreground">Status</Label>
+            <Select value={status} onValueChange={(value: "completed" | "pending" | "cancelled") => setStatus(value)}>
+              <SelectTrigger className="bg-input border-border text-foreground">
+                <SelectValue placeholder="Select status" />
+              </SelectTrigger>
+              <SelectContent className="bg-popover border-border">
+                <SelectItem value="completed" className="text-foreground">Completed</SelectItem>
+                <SelectItem value="pending" className="text-foreground">Pending</SelectItem>
+                <SelectItem value="cancelled" className="text-foreground">Cancelled</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         
         <div className="flex justify-end gap-3">
           <Button variant="secondary" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} className="gradient-primary">
+          <Button onClick={handleSubmit} className="bg-primary text-primary-foreground hover:bg-primary/90">
             Add Record
           </Button>
         </div>
