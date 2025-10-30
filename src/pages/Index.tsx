@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Dashboard } from "@/components/Dashboard";
 import { ServiceCard } from "@/components/ServiceCard";
 import { AddServiceDialog } from "@/components/AddServiceDialog";
+import { AddVehicleDialog } from "@/components/AddVehicleDialog";
 import { VehicleCard } from "@/components/VehicleCard";
 import { ServiceCategoryCard } from "@/components/ServiceCategoryCard";
 import { TechnicianCard } from "@/components/TechnicianCard";
@@ -26,7 +27,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import logo from "@/assets/logo.png";
-import heroCar from "@/assets/hero-car.jpg";
+import fireTruck from "@/assets/fire-truck.jpg";
 import serviceTools from "@/assets/service-tools.jpg";
 
 interface ServiceRecord {
@@ -99,6 +100,27 @@ const Index = () => {
     toast.success("Service record added successfully!");
   };
 
+  const handleAddVehicle = (newVehicle: { name: string; plateNumber: string }) => {
+    const vehicle = {
+      ...newVehicle,
+      id: Date.now().toString(),
+    };
+    setVehicles([...vehicles, vehicle]);
+    toast.success("Vehicle added successfully!");
+  };
+
+  const handleServiceCategoryClick = (category: string) => {
+    toast.info(`${category} feature coming soon!`);
+  };
+
+  const handleTechnicianClick = (name: string) => {
+    toast.info(`Opening ${name}'s profile...`);
+  };
+
+  const handleUserProfileClick = () => {
+    toast.info("User profile page coming soon!");
+  };
+
   const lastServiceMileage = services.length > 0 ? services[0].mileage : 0;
 
   // Select first vehicle by default
@@ -125,7 +147,7 @@ const Index = () => {
             </div>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="icon">
+            <Button variant="outline" size="icon" onClick={handleUserProfileClick}>
               <User className="h-5 w-5" />
             </Button>
             <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
@@ -193,11 +215,11 @@ const Index = () => {
                   <h2 className="text-2xl font-bold text-foreground">{selectedVehicle.name}</h2>
                   <p className="text-primary font-semibold">{selectedVehicle.plateNumber}</p>
                 </div>
-                <div className="w-32 h-24 bg-accent rounded-lg flex items-center justify-center">
+                <div className="w-32 h-24 bg-accent rounded-lg flex items-center justify-center overflow-hidden">
                   <img 
-                    src={heroCar} 
+                    src={fireTruck} 
                     alt={selectedVehicle.name}
-                    className="w-full h-full object-contain"
+                    className="w-full h-full object-cover"
                   />
                 </div>
               </div>
@@ -212,22 +234,26 @@ const Index = () => {
             <ServiceCategoryCard 
               icon={Battery} 
               title="Battery" 
-              subtitle="Maintenance" 
+              subtitle="Maintenance"
+              onClick={() => handleServiceCategoryClick("Battery")}
             />
             <ServiceCategoryCard 
               icon={Wrench} 
               title="Maintenance" 
-              subtitle="General Service" 
+              subtitle="General Service"
+              onClick={() => handleServiceCategoryClick("Maintenance")}
             />
             <ServiceCategoryCard 
               icon={Users} 
               title="Technicians" 
-              subtitle="Contact Support" 
+              subtitle="Contact Support"
+              onClick={() => handleServiceCategoryClick("Technicians")}
             />
             <ServiceCategoryCard 
               icon={Droplet} 
               title="Oil Change" 
-              subtitle="Maintenance" 
+              subtitle="Maintenance"
+              onClick={() => handleServiceCategoryClick("Oil Change")}
             />
           </div>
         </section>
@@ -290,7 +316,11 @@ const Index = () => {
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               {technicians.map((tech) => (
-                <TechnicianCard key={tech.id} {...tech} />
+                <TechnicianCard 
+                  key={tech.id} 
+                  {...tech}
+                  onClick={() => handleTechnicianClick(tech.name)}
+                />
               ))}
             </div>
           </TabsContent>
@@ -298,10 +328,7 @@ const Index = () => {
           <TabsContent value="vehicles" className="mt-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-xl font-bold text-foreground">My Vehicles</h3>
-              <Button size="sm" className="bg-primary text-primary-foreground">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Vehicle
-              </Button>
+              <AddVehicleDialog onAddVehicle={handleAddVehicle} />
             </div>
             <div className="grid md:grid-cols-3 gap-4">
               {vehicles.map((vehicle) => (
