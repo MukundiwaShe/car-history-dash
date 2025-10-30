@@ -61,6 +61,10 @@ const Index = () => {
   const [services, setServices] = useState<ServiceRecord[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
+  const [serviceFilter, setServiceFilter] = useState<string | null>(null);
+  const [selectedTechnician, setSelectedTechnician] = useState<Technician | null>(null);
+  const [userProfileOpen, setUserProfileOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("history");
   const [vehicles, setVehicles] = useState<Vehicle[]>([
     { id: "1", name: "Fire Truck", plateNumber: "1234 AED" },
     { id: "2", name: "Sedan", plateNumber: "5678 BCD" },
@@ -110,16 +114,22 @@ const Index = () => {
   };
 
   const handleServiceCategoryClick = (category: string) => {
-    toast.info(`${category} feature coming soon!`);
+    setServiceFilter(category);
+    setActiveTab("history");
+    toast.success(`Filtering services by ${category}`);
   };
 
-  const handleTechnicianClick = (name: string) => {
-    toast.info(`Opening ${name}'s profile...`);
+  const handleTechnicianClick = (technician: Technician) => {
+    setSelectedTechnician(technician);
   };
 
   const handleUserProfileClick = () => {
-    toast.info("User profile page coming soon!");
+    setUserProfileOpen(true);
   };
+
+  const filteredServices = serviceFilter
+    ? services.filter(s => s.serviceType.toLowerCase().includes(serviceFilter.toLowerCase()))
+    : services;
 
   const lastServiceMileage = services.length > 0 ? services[0].mileage : 0;
 
@@ -259,7 +269,7 @@ const Index = () => {
         </section>
 
         {/* Main Content Tabs */}
-        <Tabs defaultValue="history" className="mb-8">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
           <TabsList className="grid w-full grid-cols-3 bg-muted">
             <TabsTrigger value="history">History</TabsTrigger>
             <TabsTrigger value="technicians">Technicians</TabsTrigger>
@@ -268,7 +278,22 @@ const Index = () => {
           
           <TabsContent value="history" className="mt-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl font-bold text-foreground">Service History</h3>
+              <div>
+                <h3 className="text-xl font-bold text-foreground">Service History</h3>
+                {serviceFilter && (
+                  <p className="text-sm text-muted-foreground">
+                    Filtered by: {serviceFilter}{" "}
+                    <Button 
+                      variant="link" 
+                      size="sm" 
+                      onClick={() => setServiceFilter(null)}
+                      className="h-auto p-0 text-primary"
+                    >
+                      Clear filter
+                    </Button>
+                  </p>
+                )}
+              </div>
               <AddServiceDialog onAddService={handleAddService} />
             </div>
             
@@ -285,7 +310,7 @@ const Index = () => {
               </div>
             ) : (
               <div className="space-y-3">
-                {services.map((service) => (
+                {filteredServices.map((service) => (
                   <div key={service.id} className="bg-card rounded-xl p-4 shadow-card border border-border hover-scale transition-smooth">
                     <div className="flex items-start justify-between mb-2">
                       <div>
@@ -319,10 +344,45 @@ const Index = () => {
                 <TechnicianCard 
                   key={tech.id} 
                   {...tech}
-                  onClick={() => handleTechnicianClick(tech.name)}
+                  onClick={() => handleTechnicianClick(tech)}
                 />
               ))}
             </div>
+            
+            {selectedTechnician && (
+              <Dialog open={!!selectedTechnician} onOpenChange={() => setSelectedTechnician(null)}>
+                <DialogContent className="bg-card border-border">
+                  <DialogHeader>
+                    <DialogTitle className="text-foreground">{selectedTechnician.name}</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div>
+                      <Label className="text-muted-foreground">Specialty</Label>
+                      <p className="text-foreground font-semibold">{selectedTechnician.specialty}</p>
+                    </div>
+                    <div>
+                      <Label className="text-muted-foreground">Contact</Label>
+                      <p className="text-foreground">+971 50 123 4567</p>
+                    </div>
+                    <div>
+                      <Label className="text-muted-foreground">Experience</Label>
+                      <p className="text-foreground">5+ years</p>
+                    </div>
+                    <div>
+                      <Label className="text-muted-foreground">Available Services</Label>
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        <span className="px-3 py-1 bg-accent text-accent-foreground rounded-full text-sm">Oil Change</span>
+                        <span className="px-3 py-1 bg-accent text-accent-foreground rounded-full text-sm">Brake Service</span>
+                        <span className="px-3 py-1 bg-accent text-accent-foreground rounded-full text-sm">General Repair</span>
+                      </div>
+                    </div>
+                  </div>
+                  <Button onClick={() => setSelectedTechnician(null)} className="bg-primary text-primary-foreground hover:bg-primary/90">
+                    Close
+                  </Button>
+                </DialogContent>
+              </Dialog>
+            )}
           </TabsContent>
           
           <TabsContent value="vehicles" className="mt-6">
@@ -351,6 +411,41 @@ const Index = () => {
             totalServices={services.length}
           />
         </section>
+
+        {/* User Profile Dialog */}
+        <Dialog open={userProfileOpen} onOpenChange={setUserProfileOpen}>
+          <DialogContent className="bg-card border-border">
+            <DialogHeader>
+              <DialogTitle className="text-foreground">User Profile</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="flex items-center gap-4">
+                <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center">
+                  <User className="w-10 h-10 text-primary-foreground" />
+                </div>
+                <div>
+                  <h4 className="font-semibold text-foreground text-lg">Fleet Manager</h4>
+                  <p className="text-sm text-muted-foreground">manager@carservice.ae</p>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-foreground">Company</Label>
+                <Input value="Dubai Fire Department" className="bg-input border-border" readOnly />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-foreground">Total Vehicles</Label>
+                <Input value={vehicles.length} className="bg-input border-border" readOnly />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-foreground">Total Services</Label>
+                <Input value={services.length} className="bg-input border-border" readOnly />
+              </div>
+            </div>
+            <Button onClick={() => setUserProfileOpen(false)} className="bg-primary text-primary-foreground hover:bg-primary/90">
+              Close
+            </Button>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
