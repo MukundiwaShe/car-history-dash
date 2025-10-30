@@ -29,6 +29,7 @@ import { toast } from "sonner";
 import logo from "@/assets/logo.png";
 import fireTruck from "@/assets/fire-truck.jpg";
 import serviceTools from "@/assets/service-tools.jpg";
+import { getCarImage } from "@/lib/carImageMapper";
 
 interface ServiceRecord {
   id: string;
@@ -66,9 +67,9 @@ const Index = () => {
   const [userProfileOpen, setUserProfileOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("history");
   const [vehicles, setVehicles] = useState<Vehicle[]>([
-    { id: "1", name: "Fire Truck", plateNumber: "1234 AED" },
-    { id: "2", name: "Sedan", plateNumber: "5678 BCD" },
-    { id: "3", name: "SUV", plateNumber: "9012 CDE" },
+    { id: "1", name: "Fire Truck", plateNumber: "1234 AED", imageUrl: getCarImage("Fire Truck") },
+    { id: "2", name: "Honda Fit", plateNumber: "5678 BCD", imageUrl: getCarImage("Honda Fit") },
+    { id: "3", name: "Toyota Corolla", plateNumber: "9012 CDE", imageUrl: getCarImage("Toyota Corolla") },
   ]);
   const [technicians] = useState<Technician[]>([
     { id: "1", name: "Ahmed Hassan", specialty: "Engine Specialist" },
@@ -108,6 +109,7 @@ const Index = () => {
     const vehicle = {
       ...newVehicle,
       id: Date.now().toString(),
+      imageUrl: getCarImage(newVehicle.name),
     };
     setVehicles([...vehicles, vehicle]);
     toast.success("Vehicle added successfully!");
